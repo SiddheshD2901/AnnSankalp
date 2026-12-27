@@ -2,6 +2,8 @@
 
 ### A Commitment Against Hunger
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_AnnSankalp-2EA44F?style=for-the-badge&logo=vercel)](https://annsankalp.vercel.app)
+
 ![Next.js](https://img.shields.io/badge/Next.js-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
