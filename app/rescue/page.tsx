@@ -1,6 +1,10 @@
 "use client";
+import RescueInspections from "@/app/components/RescueInspections";
+import DashboardBenefits from "@/app/components/DashboardBenefits";
 
 import { useEffect, useState, useCallback } from "react";
+import QualityReport from "@/app/components/QualityReport";
+import ServiceReport from "@/app/components/ServiceReport";
 import { createClient } from "@/lib/supabase/client";
 
 type Delivery = {
@@ -26,9 +30,11 @@ const statusLabels: Record<string, string> = {
 
 export default function RescueDashboard() {
   const [supabase] = useState(() => createClient());
+  const [reportFood,setReportFood]=useState<Record<string,string>>({});
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [category,setCategory]=useState("Independent volunteer");
   const [name, setName] = useState("Rescue Partner");
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState("inspections");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
@@ -56,10 +62,11 @@ export default function RescueDashboard() {
       return;
     }
 
+    setCategory(String(user.user_metadata?.partner_category || "Independent volunteer"));
     setName(profile.full_name || "Rescue Partner");
 
     if (!profile.verified) {
-      setMessage("Your rescue partner verification is pending.");
+      setMessage("This demo rescue account is not yet enabled for pickup or inspections.");
       setDeliveries([]);
       setLoading(false);
       return;
@@ -73,6 +80,8 @@ export default function RescueDashboard() {
       setMessage(error.message);
     } else {
       setDeliveries(data || []);
+      const {data:reportRows}=await supabase.rpc("v2_rescue_report_foods");
+      setReportFood(Object.fromEntries((reportRows||[]).map((r:{delivery_id:string;food_id:string})=>[r.delivery_id,r.food_id])));
     }
 
     setLoading(false);
@@ -161,7 +170,7 @@ export default function RescueDashboard() {
       : active;
 
   return (
-    <div className="min-h-screen bg-[#faf7ed] text-gray-800">
+    <div className="portal-v2 portal-rescue portal-with-benefits min-h-screen bg-[#faf7ed] text-gray-800">
 
       <header className="flex items-center justify-between
       bg-[#184d36] px-6 py-5 text-white">
@@ -193,9 +202,10 @@ export default function RescueDashboard() {
           </h2>
 
           {[
-            ["overview", "🏠 Overview"],
-            ["available", "📦 Available Pickups"],
-            ["active", "🚚 Active Deliveries"],
+            ["overview", "🏠 Service Report"],
+            
+            ["inspections", "🚚 Rescue Jobs"],
+            
             ["history", "📋 Delivery History"],
           ].map(([value, label]) => (
             <button
@@ -214,7 +224,8 @@ export default function RescueDashboard() {
 
         </aside>
 
-        <main className="min-w-0 flex-1">
+        <DashboardBenefits role="rescue"/>
+      <main className="min-w-0 flex-1">
 
           <h2 className="text-3xl font-bold text-green-900">
             Welcome, {name}!
@@ -230,7 +241,7 @@ export default function RescueDashboard() {
             verification is required before real transportation.
           </div>
 
-          <div className="mb-6 grid grid-cols-2 gap-4
+          {tab!=="inspections"&&<div className="mb-6 grid grid-cols-2 gap-4
           lg:grid-cols-4">
 
             {[
@@ -251,8 +262,10 @@ export default function RescueDashboard() {
               </div>
             ))}
 
-          </div>
+          </div>}
 
+          {tab==="inspections"&&<RescueInspections onChange={()=>void loadData()}/>}
+          {tab!=="inspections"&&<ServiceReport jobs={deliveries} name={name} category={category}/>}
           {message && (
             <div role="status"
               className="mb-5 rounded-xl bg-yellow-100 p-4">
@@ -260,6 +273,7 @@ export default function RescueDashboard() {
             </div>
           )}
 
+          {tab!=="inspections"&&<>
           <div className="mb-4 flex items-center justify-between">
 
             <h3 className="text-xl font-bold">
@@ -335,6 +349,7 @@ export default function RescueDashboard() {
 
                   </div>
 
+                  {reportFood[delivery.id]&&<QualityReport foodId={reportFood[delivery.id]}/>}
                   <div className="mt-5">
 
                     {delivery.delivery_status === "available" && (
@@ -404,6 +419,7 @@ export default function RescueDashboard() {
 
             </div>
           )}
+          </>}
 
         </main>
 

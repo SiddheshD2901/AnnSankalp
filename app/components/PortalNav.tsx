@@ -46,35 +46,7 @@ export default function PortalNav() {
 
   }, [pathname]);
 
-  if (pathname === "/login") return null;
-
-  if (pathname === "/") {
-
-    return (
-      <nav className="flex flex-wrap justify-end
-        gap-3 border-b bg-white px-5 py-3">
-
-        <a
-          href="/login"
-          className="rounded-xl border
-          border-green-900 px-5 py-2 text-green-900"
-        >
-          Login
-        </a>
-
-        <a
-          href="/login?mode=register"
-          className="rounded-xl bg-green-900
-          px-5 py-2 text-white"
-        >
-          Join AnnSankalp
-        </a>
-
-      </nav>
-    );
-
-  }
-
+  if (["/","/login","/donate-food","/join-ngo","/join-rescue","/join-sponsor"].includes(pathname)) return null;
   if (!role) return null;
 
   const links: Record<string, [string, string][]> = {
@@ -83,15 +55,17 @@ export default function PortalNav() {
       ["Dashboard", "/dashboard"],
       ["Packaging Bank", "/packaging"],
       ["Smart Matching", "/smart-matching"],
-      ["Map & Reports", "/operations"],
+      ["Food Map", "/operations?tab=map"],
+      ["Reports", "/operations"],
       ["Partner Profile", "/partner-profile"],
     ],
 
     ngo: [
       ["Dashboard", "/ngo"],
       ["Deliveries", "/ngo/deliveries"],
-      ["Food Demand", "/smart-matching"],
-      ["Map & Reports", "/operations"],
+      ["Meal Requirements", "/smart-matching"],
+      ["Food Map", "/operations?tab=map"],
+      ["Reports", "/operations"],
       ["NGO Profile", "/partner-profile"],
     ],
 
@@ -99,15 +73,18 @@ export default function PortalNav() {
       ["Dashboard", "/admin"],
       ["Packaging Bank", "/packaging"],
       ["Smart Matching", "/smart-matching"],
-      ["Map & Reports", "/operations"],
+      ["Food Map", "/operations?tab=map"],
+      ["Reports", "/operations"],
     ],
 
     rescue: [
       ["Dashboard", "/rescue"],
       ["Vehicle & Availability", "/partner-profile"],
+      ["Food Map", "/operations?tab=map"],
     ],
 
     sponsor: [
+      ["Sponsor Home", "/sponsor"],
       ["Packaging Sponsorship", "/packaging"],
       ["Sponsor Profile", "/partner-profile"],
     ],

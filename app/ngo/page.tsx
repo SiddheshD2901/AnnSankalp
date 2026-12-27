@@ -1,18 +1,22 @@
 
 "use client";
+import DashboardBenefits from "@/app/components/DashboardBenefits";
 
 import { useEffect, useState, type FormEvent } from "react";
+import InspectionRequest from "@/app/components/InspectionRequest";
+import NGORescueJobs from "@/app/components/NGORescueJobs";
+import QualityReport from "@/app/components/QualityReport";
 import { createClient } from "@/lib/supabase/client";
 
 type Food = {
   id: string;
+  donation_mode?:string;
   food_name: string;
   food_category: string;
   quantity_remaining: number;
   pickup_address: string;
   expires_at: string;
   ingredients: string;
-  allergens: string;
   packaging_required: boolean;
   pickup_required: boolean;
 };
@@ -25,22 +29,15 @@ type Claim = {
   claimed_at: string;
 };
 
-type Demand = {
-  id: string;
-  food_type: string;
-  required_quantity: number;
-  urgency: string;
-  required_date: string;
-  status: string;
-};
-
 export default function NGOPage() {
   const [name, setName] = useState("");
   const [userId, setUserId] = useState("");
   const [verified, setVerified] = useState(false);
+  const [reportRefresh,setReportRefresh]=useState(0);
   const [foods, setFoods] = useState<Food[]>([]);
+  const [holds,setHolds]=useState<{id:string;food_name:string;quality_level:string; quantity_remaining:number;food_category:string;donation_mode:string}[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
-  const [demands, setDemands] = useState<Demand[]>([]);
+  const [need,setNeed]=useState<number|null>(null);
   const [page, setPage] = useState("overview");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -53,11 +50,11 @@ export default function NGOPage() {
   async function loadData(id: string) {
     const supabase = createClient();
 
-    const [foodResult, claimResult, demandResult] = await Promise.all([
+    const [foodResult, claimResult, preferenceResult] = await Promise.all([
       supabase
         .from("food_listings")
         .select(
-          "id, food_name, food_category, quantity_remaining, pickup_address, expires_at, ingredients, allergens, packaging_required, pickup_required"
+          "id, donation_mode, food_name, food_category, quantity_remaining, pickup_address, expires_at, ingredients, packaging_required, pickup_required"
         )
         .in("status", ["available", "partially_claimed"])
         .eq("quality_status", "screened")
@@ -67,24 +64,17 @@ export default function NGOPage() {
 
       supabase.rpc("get_my_ngo_claims"),
 
-      supabase
-        .from("ngo_demands")
-        .select(
-          "id, food_type, required_quantity, urgency, required_date, status"
-        )
-        .eq("ngo_id", id)
-        .order("required_date", { ascending: false }),
+      supabase.from("ngo_match_preferences").select("quantity_needed,remaining_needed,needed_by").eq("ngo_id",id).maybeSingle(),
     ]);
 
+    const {data:held,error:holdError}=await supabase.rpc("v3_quality_holds");
+    setHolds(held||[]);
+    setReportRefresh(n=>n+1);
     setFoods(foodResult.data || []);
     setClaims(claimResult.data || []);
-    setDemands(demandResult.data || []);
-
-    const error =
-      foodResult.error ||
-      claimResult.error ||
-      demandResult.error;
-
+    const pref=preferenceResult.data;
+    setNeed(pref&&Date.parse(pref.needed_by)>Date.now()?pref.remaining_needed??pref.quantity_needed:null);
+    const error=foodResult.error||claimResult.error||preferenceResult.error||holdError;
     if (error) setMessage(error.message);
   }
 
@@ -137,7 +127,7 @@ export default function NGOPage() {
     if (
       !Number.isInteger(quantity) ||
       quantity < 1 ||
-      quantity > selected.quantity_remaining
+      quantity > selected.quantity_remaining || (need !== null && selected.food_category !== "packaged" && quantity>need)
     ) {
       setMessage("Enter a valid claim quantity.");
       return;
@@ -149,13 +139,12 @@ export default function NGOPage() {
     try {
       const supabase = createClient();
 
-      const { error } = await supabase.rpc("claim_food", {
+      const { error } = await supabase.rpc("v2_claim_with_capacity", {
         p_food_id: selected.id,
         p_quantity: quantity,
       });
 
       if (error) throw error;
-
       setSelected(null);
       setMessage("Food claimed successfully!");
       setPage("claims");
@@ -176,45 +165,6 @@ export default function NGOPage() {
     }
   }
 
-  async function createDemand(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    const form = e.currentTarget;
-    const values = new FormData(form);
-    const quantity = Number(values.get("quantity"));
-
-    if (!userId || !Number.isInteger(quantity) || quantity < 1) {
-      setMessage("Enter a valid required quantity.");
-      return;
-    }
-
-    setBusy(true);
-    setMessage("");
-
-    const supabase = createClient();
-
-    const { error } = await supabase
-      .from("ngo_demands")
-      .insert({
-        ngo_id: userId,
-        food_type: values.get("food_type"),
-        required_quantity: quantity,
-        urgency: values.get("urgency"),
-        required_date: values.get("required_date"),
-        notes: values.get("notes"),
-      });
-
-    if (error) {
-      setMessage(error.message);
-    } else {
-      form.reset();
-      setMessage("Food requirement saved successfully!");
-      await loadData(userId);
-    }
-
-    setBusy(false);
-  }
-
   async function logout() {
     const supabase = createClient();
     const { error } = await supabase.auth.signOut();
@@ -230,7 +180,7 @@ export default function NGOPage() {
   const menu = [
     { id: "overview", label: "Overview", icon: "📊" },
     { id: "food", label: "Find Food", icon: "🍲" },
-    { id: "demand", label: "Demand Board", icon: "📝" },
+    { id: "demand", label: "Meal Requirements", icon: "📝" },
     { id: "claims", label: "My Claims", icon: "📋" },
   ];
 
@@ -256,7 +206,7 @@ export default function NGOPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF8EC] md:flex">
+    <div className="portal-v2 portal-ngo portal-with-benefits min-h-screen bg-[#FFF8EC] ">
       <aside className="bg-[#174B35] p-6 text-white md:sticky md:top-0 md:h-screen md:w-64">
         <a href="/" className="text-2xl font-bold">
           AnnSankalp
@@ -276,6 +226,7 @@ export default function NGOPage() {
               key={item.id}
               onClick={() => {
                 setPage(item.id);
+                if(item.id==="food"&&userId)void loadData(userId);
                 setSelected(null);
                 setMessage("");
               }}
@@ -302,6 +253,7 @@ export default function NGOPage() {
         </p>
       </aside>
 
+      <DashboardBenefits role="ngo"/>
       <main className="min-w-0 flex-1 p-5 md:p-10">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -314,9 +266,7 @@ export default function NGOPage() {
             </p>
           </div>
 
-          <span className="rounded-full bg-orange-100 px-4 py-2 text-sm text-orange-700">
-            {verified ? "Verified NGO" : "Verification pending"}
-          </span>
+
         </header>
 
         {message && (
@@ -349,10 +299,8 @@ export default function NGOPage() {
                   icon: "📋",
                 },
                 {
-                  label: "Open Requirements",
-                  value: demands.filter(
-                    (d) => d.status === "open"
-                  ).length,
+                  label: "Remaining Meal Need",
+                  value: need??0,
                   icon: "📝",
                 },
               ].map((item) => (
@@ -369,7 +317,7 @@ export default function NGOPage() {
               ))}
             </div>
 
-            <div className="mt-8 rounded-3xl bg-[#174B35] p-8 text-white">
+            <div className="mt-8 rounded-3xl bg-[#174B35] p-8 text-white ngo-hero-photo">
               <h2 className="text-3xl font-bold">
                 Find the food your community needs.
               </h2>
@@ -381,7 +329,7 @@ export default function NGOPage() {
 
               <div className="flex flex-wrap gap-3">
                 <button
-                  onClick={() => setPage("food")}
+                  onClick={() => {setPage("food");void loadData(userId)}}
                   className="rounded-xl bg-[#F5A340] px-5 py-3 font-bold text-black"
                 >
                   Find Food
@@ -400,6 +348,7 @@ export default function NGOPage() {
 
         {page === "food" && (
           <section>
+            <div className="join-card mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-500">Current meal requirement</p><p className="text-2xl font-bold">{need===null?"Not set":need+" meals"}</p><p className="text-xs text-slate-500">Update your capacity as you receive donations.</p></div><a href="/smart-matching" className="join-outline">Update requirement</a></div>
             <h2 className="mb-5 text-2xl font-bold text-[#174B35]">
               Available Food Donations
             </h2>
@@ -431,9 +380,11 @@ export default function NGOPage() {
               Refresh Available Food
             </button>
 
-            {filteredFoods.length === 0 && (
+            <NGORescueJobs refreshKey={reportRefresh} onChange={()=>void loadData(userId)}/>
+            {holds.length>0&&<section className="mb-6 grid gap-3"><h3 className="font-bold">Other screened donations</h3>{holds.map(h=><div key={h.id} className="rounded-xl border bg-white p-4"><strong>{h.food_name}</strong> · {h.quality_level==="red"?"Suspended":"Inspection required"}{h.quality_level==="yellow"?<InspectionRequest foodId={h.id} maximum={h.food_category==="packaged"||need===null?h.quantity_remaining:Math.min(need,h.quantity_remaining)} single={h.donation_mode==="single"} refreshKey={reportRefresh} onComplete={()=>void loadData(userId)}/>:<QualityReport foodId={h.id} inline refreshKey={reportRefresh}/>}</div>)}</section>}
+            {filteredFoods.length === 0 && holds.length === 0 && (
               <div className="rounded-2xl bg-white p-10 text-center">
-                No eligible food donations available right now.
+                {verified?"No eligible food donations available right now. Donations appear here after green or yellow screening and before their pickup deadline.":"This demo account is not yet enabled to receive donations."}
               </div>
             )}
 
@@ -455,10 +406,9 @@ export default function NGOPage() {
                     <p className="capitalize">
                       Category: {food.food_category}
                     </p>
-                    <p>Available: {food.quantity_remaining} meals</p>
+                    <p>Available: {food.quantity_remaining} {food.food_category==="packaged"?"packets":"meals"}</p>
                     <p>Pickup: {food.pickup_address}</p>
                     <p>Ingredients: {food.ingredients || "Not specified"}</p>
-                    <p>Allergens: {food.allergens || "Unknown"}</p>
 
                     <p className="text-orange-700 text-sm">
                       Pickup deadline:{" "}
@@ -479,16 +429,8 @@ export default function NGOPage() {
                       Screening record completed; final inspection required.
                     </p>
 
-                    <button
-                      className={buttonStyle}
-                      onClick={() => {
-                        setSelected(food);
-                        setQuantity(1);
-                        setMessage("");
-                      }}
-                    >
-                      Claim Food
-                    </button>
+                    <QualityReport foodId={food.id} inline refreshKey={reportRefresh}/>
+                    {verified&&<InspectionRequest foodId={food.id} showReport={false} maximum={food.food_category==="packaged"||need===null?food.quantity_remaining:Math.min(need,food.quantity_remaining)} single={food.donation_mode==="single"} refreshKey={reportRefresh} onComplete={()=>void loadData(userId)}/>}
                   </div>
                 </article>
               ))}
@@ -505,7 +447,7 @@ export default function NGOPage() {
                   </h2>
 
                   <p>
-                    {selected.quantity_remaining} meals available
+                    {selected.quantity_remaining} {selected.food_category==="packaged"?"packets":"meals"} available
                   </p>
 
                   <label htmlFor="claim-quantity" className="block">
@@ -517,9 +459,10 @@ export default function NGOPage() {
                     className={inputStyle}
                     type="number"
                     min="1"
-                    max={selected.quantity_remaining}
+                    max={selected.food_category==="packaged"||need===null?selected.quantity_remaining:Math.min(need,selected.quantity_remaining)}
                     step="1"
                     value={quantity}
+                    readOnly={selected.donation_mode==="single"}
                     onChange={(e) =>
                       setQuantity(Number(e.target.value))
                     }
@@ -557,90 +500,7 @@ export default function NGOPage() {
           </section>
         )}
 
-        {page === "demand" && (
-          <section>
-            <form
-              onSubmit={createDemand}
-              className="max-w-3xl space-y-5 rounded-2xl bg-white p-8"
-            >
-              <h2 className="text-2xl font-bold text-[#174B35]">
-                NGO Demand Board
-              </h2>
-
-              <label className="block">Required Food Category</label>
-              <select name="food_type" className={inputStyle}>
-                <option value="vegetarian">Vegetarian</option>
-                <option value="non-vegetarian">Non-Vegetarian</option>
-                <option value="packaged">Packaged Food</option>
-              </select>
-
-              <label className="block">Required Meals</label>
-              <input
-                name="quantity"
-                type="number"
-                min="1"
-                required
-                className={inputStyle}
-              />
-
-              <label className="block">Required Date</label>
-              <input
-                name="required_date"
-                type="date"
-                required
-                className={inputStyle}
-              />
-
-              <label className="block">Urgency</label>
-              <select
-                name="urgency"
-                defaultValue="medium"
-                className={inputStyle}
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
-
-              <label className="block">Additional Requirements</label>
-              <textarea
-                name="notes"
-                placeholder="Dietary restrictions, delivery preferences..."
-                className={inputStyle}
-              />
-
-              <button disabled={busy} className={buttonStyle}>
-                {busy ? "Saving..." : "Save Requirement"}
-              </button>
-            </form>
-
-            <h3 className="my-6 text-xl font-bold text-[#174B35]">
-              Previous Requirements
-            </h3>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              {demands.map((demand) => (
-                <div
-                  key={demand.id}
-                  className="space-y-2 rounded-2xl bg-white p-5"
-                >
-                  <h3 className="font-bold capitalize">
-                    {demand.food_type}
-                  </h3>
-                  <p>{demand.required_quantity} meals</p>
-                  <p>Date: {demand.required_date}</p>
-                  <p className="capitalize">
-                    Urgency: {demand.urgency}
-                  </p>
-                  <p className="capitalize">
-                    Status: {demand.status}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
+        {page === "demand" && <section className="join-card"><h2 className="text-2xl font-bold">Current meal requirement</h2><p className="mt-3 text-slate-600">Update the number of meals your organization can accept. This is a matching preference, not a public food request.</p><a href="/smart-matching" className="join-button mt-5">Update meal requirement →</a></section>}
         {page === "claims" && (
           <section>
             <h2 className="mb-6 text-2xl font-bold text-[#174B35]">
@@ -664,7 +524,7 @@ export default function NGOPage() {
                   </h3>
 
                   <p className="mt-4">
-                    Claimed quantity: {claim.quantity_claimed} meals
+                    Claimed quantity: {claim.quantity_claimed} units
                   </p>
 
                   <p className="mt-2 text-sm text-gray-600">

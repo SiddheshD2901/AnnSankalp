@@ -1,7 +1,10 @@
 
 "use client";
+import DashboardBenefits from "@/app/components/DashboardBenefits";
 
 import { useEffect, useState, type FormEvent } from "react";
+import PartnerSchedule from "@/app/components/PartnerSchedule";
+import QualityReport from "@/app/components/QualityReport";
 import { createClient } from "@/lib/supabase/client";
 
 type Profile = {
@@ -30,6 +33,11 @@ export default function DashboardPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [donorCategory,setDonorCategory]=useState("Restaurant / Hotel");
+  const [category,setCategory]=useState("vegetarian");
+  const [ingredientList,setIngredientList]=useState<string[]>([]);
+  const [storage,setStorage]=useState("");
+  const [permanent,setPermanent]=useState(false);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -55,6 +63,11 @@ export default function DashboardPage() {
         setError(error.message);
         return;
       }
+      setDonorCategory(String(user.user_metadata?.partner_category || "Restaurant / Hotel"));
+      if(user.user_metadata?.partner_category==="Individual packaged donor"){setCategory("packaged");setStorage("sealed_packaged")}
+      setPermanent(Boolean(user.user_metadata?.permanent_partner));
+      if (data.role === "rescue") {window.location.href="/rescue";return;}
+      if (data.role === "sponsor") {window.location.href="/sponsor";return;}
       if (data.role === "admin") {
         window.location.href = "/admin";
         return;
@@ -82,6 +95,7 @@ export default function DashboardPage() {
       }
     }
 
+    if(new URLSearchParams(window.location.search).get("tab")==="donate")setPage("donate");
     loadDashboard();
   }, []);
 
@@ -98,7 +112,7 @@ export default function DashboardPage() {
 
     try {
       const quantity = Number(values.get("quantity"));
-      const preparedAt = new Date(String(values.get("prepared_at")));
+      const preparedAt = category==="packaged" ? new Date() : new Date(String(values.get("prepared_at")));
       const expiresAt = new Date(String(values.get("expires_at")));
 
       if (!Number.isInteger(quantity) || quantity <= 0) {
@@ -130,17 +144,19 @@ export default function DashboardPage() {
         .insert({
           donor_id: profile.id,
           food_name: String(values.get("food_name")).trim(),
-          description: String(values.get("description")).trim(),
-          food_category: values.get("food_category"),
+          description: "Demo "+donorCategory+" donation",
+          donation_mode: donorCategory==="Individual packaged donor"?"single":"split",
+          screening_context: {continuous:category==="packaged"||["room_temperature","refrigerated","outside"].includes(storage), unserved:values.has("unserved"), sealed:values.has("sealed"), label_expiry:values.get("label_expiry")?new Date(String(values.get("label_expiry"))+"T00:00:00").toISOString():null},
+          food_category: category,
           quantity_total: quantity,
           quantity_remaining: quantity,
-          quantity_unit: "meals",
+          quantity_unit: category==="packaged"?"packets":"meals",
           prepared_at: preparedAt.toISOString(),
           expires_at: expiresAt.toISOString(),
-          pickup_address: String(values.get("pickup_address")).trim(),
-          ingredients: String(values.get("ingredients")).trim(),
-          allergens: String(values.get("allergens")).trim(),
-          storage_condition: values.get("storage_condition"),
+          pickup_address: [String(values.get("pickup_address")).trim(),String(values.get("area")||"")].filter(Boolean).join(", "),
+          ingredients: ingredientList.join(", ") || "Not specified",
+          allergens: "Not collected (demo)",
+          storage_condition: category==="packaged"?"sealed_packaged":storage,
           packaging_required: values.has("packaging_required"),
           pickup_required: values.has("pickup_required"),
         })
@@ -153,10 +169,18 @@ export default function DashboardPage() {
 
       setDonations((old) => [data, ...old]);
 
-      form.reset();
-      setMessage(
-        "Donation saved successfully! Food quality screening is pending."
-      );
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session)throw new Error("Saved donation; sign back in to screen.");
+      const response=await fetch("/api/quality-check",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({foodId:data.id})});
+      const report=await response.json();
+      if(response.ok&&report.level==="green"&&values.get("area")){
+        const coords:Record<string,[number,number]>={"Nerul":[19.033,73.018],"Vashi":[19.077,73.0],"Panvel":[18.989,73.117],"Kharghar":[19.047,73.07],"Belapur":[19.022,73.039],"Pen":[18.737,73.096]};
+        const pair=coords[String(values.get("area"))];
+        if(pair){const {error:mapError}=await supabase.rpc("set_demo_food_location",{p_food_id:data.id,p_lat:pair[0],p_lng:pair[1]});if(mapError)console.warn("Demo location not saved; use Food Map manually.");}
+      }
+      if(response.ok){setMessage("Donation saved. Screening: "+report.level+". Open View Quality Report.");setDonations(old=>old.map(d=>d.id===data.id?{...d,quality_status:report.level==="green"?"screened":"flagged"}:d));}
+      else setMessage("Donation saved but screening did not finish: "+report.error+". Retry from My Donations.");
+      form.reset();setIngredientList([]);setStorage(category==="packaged"?"sealed_packaged":"");
       setPage("history");
     } catch (error) {
       setMessage(
@@ -198,7 +222,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FFF8EC] md:flex">
+    <div className="portal-v2 portal-dashboard portal-with-benefits min-h-screen bg-[#FFF8EC] ">
       <aside className="bg-[#174B35] p-6 text-white md:sticky md:top-0 md:h-screen md:w-64">
         <a href="/" className="text-2xl font-bold">
           AnnSankalp
@@ -251,6 +275,7 @@ export default function DashboardPage() {
         </p>
       </aside>
 
+      <DashboardBenefits role="donor"/>
       <main className="min-w-0 flex-1 p-5 md:p-10">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -263,11 +288,7 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <span className="rounded-full bg-orange-100 px-4 py-2 text-sm text-orange-700">
-            {profile.verified
-              ? "Verified account"
-              : "Verification pending"}
-          </span>
+
         </header>
 
         {message && (
@@ -289,7 +310,7 @@ export default function DashboardPage() {
                     },
                     {
                       title: "Meals Listed",
-                      value: donations.reduce(
+                      value: donations.filter(d=>d.food_category!=="packaged").reduce(
                         (sum, d) => sum + d.quantity_total,
                         0
                       ),
@@ -329,6 +350,7 @@ export default function DashboardPage() {
                   ))}
                 </div>
 
+                <PartnerSchedule/>
                 <div className="mt-8 grid overflow-hidden rounded-3xl bg-[#174B35] text-white lg:grid-cols-2">
                   <div className="p-8">
                     <h2 className="text-3xl font-bold">
@@ -349,7 +371,7 @@ export default function DashboardPage() {
                   </div>
 
                   <img
-                    src="/annsankalp/image_1.png"
+                    src="/annsankalp/brand-donor.webp"
                     alt="Food rescue"
                     className="h-64 w-full object-cover"
                   />
@@ -392,24 +414,15 @@ export default function DashboardPage() {
                 />
               </div>
 
-              <div>
-                <label className="mb-2 block font-medium">
-                  Description
-                </label>
-                <textarea
-                  name="description"
-                  className={inputStyle}
-                  rows={3}
-                  placeholder="Describe available food"
-                />
-              </div>
-
+              <div className="grid gap-4 md:grid-cols-2"><label className="font-medium">Donor pathway<select className={inputStyle} value={donorCategory} onChange={e=>{setDonorCategory(e.target.value);if(e.target.value==="Individual packaged donor"){setCategory("packaged");setStorage("sealed_packaged")}else{setCategory("vegetarian");setStorage("")}}}>{["Restaurant / Hotel","Wedding / Event","Hostel / Canteen","Individual packaged donor"].map(o=><option key={o}>{o}</option>)}</select></label>
+              {["Restaurant / Hotel","Hostel / Canteen"].includes(donorCategory)&&<div className="rounded-xl bg-slate-50 p-3"><label className="flex gap-2"><input type="checkbox" checked={permanent} onChange={e=>{setPermanent(e.target.checked);void createClient().auth.updateUser({data:{permanent_partner:e.target.checked,partner_category:donorCategory}})}}/> Permanent partner</label><p className="text-xs mt-2">List each new batch separately. Save preferred pickup details in Partner Profile.</p></div>}</div>
+              <p className="text-sm text-slate-600">Demo only. Use fictional food and locations.</p>
               <div className="grid gap-5 md:grid-cols-2">
                 <div>
                   <label className="mb-2 block font-medium">
                     Food Category
                   </label>
-                  <select name="food_category" className={inputStyle}>
+                  <select name="food_category" className={inputStyle} value={category} onChange={e=>{setCategory(e.target.value);setStorage(e.target.value==="packaged"?"sealed_packaged":"")}} disabled={donorCategory==="Individual packaged donor"}>
                     <option value="vegetarian">Vegetarian</option>
                     <option value="non-vegetarian">Non-Vegetarian</option>
                     <option value="packaged">Packaged Food</option>
@@ -418,7 +431,7 @@ export default function DashboardPage() {
 
                 <div>
                   <label className="mb-2 block font-medium">
-                    Estimated Number of Meals
+                    Quantity (meals or packaged units)
                   </label>
                   <input
                     name="quantity"
@@ -430,7 +443,7 @@ export default function DashboardPage() {
                   />
                 </div>
 
-                <div>
+                {category!=="packaged"&&<div>
                   <label className="mb-2 block font-medium">
                     Prepared / Packed At
                   </label>
@@ -440,7 +453,7 @@ export default function DashboardPage() {
                     className={inputStyle}
                     required
                   />
-                </div>
+                </div>}
 
                 <div>
                   <label className="mb-2 block font-medium">
@@ -455,47 +468,36 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div>
+              {category==="packaged"?<div className="grid md:grid-cols-2 gap-4"><label>Original label expiry<input className={inputStyle} type="date" name="label_expiry" required/></label><label className="flex items-center gap-3"><input type="checkbox" name="sealed" required/> Original packaging intact, unopened and stored as directed on the label</label></div>:<fieldset className="rounded-xl border border-slate-200 p-4">
+                <legend className="px-2 font-semibold">Ingredients present — select all that apply</legend>
+                <p className="text-sm text-slate-500 mb-3">Click any number of ingredients to select or remove them.</p>
+                <div className="flex flex-wrap gap-2">
+                  {["Onion","Tomato","Garlic","Paneer","Milk / curd","Cream","Cooked rice","Cooked dal","Potato","Coconut","Eggs","Meat","Fish","Wheat","Nuts","Other","None of these"].map(x=>{
+                    const active=ingredientList.includes(x);
+                    return <button type="button" key={x} aria-pressed={active} onClick={()=>setIngredientList(old=>old.includes(x)?old.filter(v=>v!==x):x==="None of these"?[x]:[...old.filter(v=>v!=="None of these"),x])} className={"rounded-lg border px-3 py-2 text-sm font-medium "+(active?"bg-[#174B35] text-white border-transparent":"bg-white text-slate-700 border-slate-300")}>{active?"✓ ":"＋ "}{x}</button>;
+                  })}
+                </div>
+                <p className="mt-3 text-sm font-semibold">{ingredientList.length?ingredientList.join(", "):"No ingredient selected"}</p>
+              </fieldset>}
+              {category!=="packaged"&&<div>
                 <label className="mb-2 block font-medium">
-                  Ingredients
+                  Where has the food been kept since preparation?
                 </label>
-                <textarea
-                  name="ingredients"
-                  className={inputStyle}
-                  rows={2}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block font-medium">
-                  Known Allergens
-                </label>
-                <input
-                  name="allergens"
-                  className={inputStyle}
-                  placeholder="Milk, wheat, nuts, unknown, etc."
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block font-medium">
-                  Storage Method
-                </label>
-                <select name="storage_condition" className={inputStyle}>
-                  <option value="hot_holding">Hot Holding</option>
-                  <option value="refrigerated">Refrigerated</option>
-                  <option value="room_temperature">Room Temperature</option>
-                  <option value="sealed_packaged">Sealed Packaged</option>
-                  <option value="unknown">Unknown</option>
+                <select name="storage_condition" className={inputStyle} value={storage} onChange={e=>setStorage(e.target.value)} required>
+                  <option value="" disabled>Select storage</option>
+                  <option value="room_temperature">Room temperature (normal indoor room)</option>
+                  <option value="refrigerated">Refrigerator</option>
+                  <option value="outside">Outside (or hot room)</option>
                 </select>
-              </div>
-
+                <p className="mt-2 text-sm text-slate-600">Choose based on the actual storage history, not just where it is now. If storage changed or is uncertain, request a partner inspection instead.</p>
+                <p className="text-sm text-slate-600 mt-1">{storage==="room_temperature"?"Set an early pickup deadline, well within 2 hours of preparation.":storage==="outside"?"Set an early pickup deadline, well within 1 hour of preparation.":storage==="refrigerated"?"Refrigerated food still needs timely pickup and final checks.":""}</p>
+              </div>}
+              <label className="flex gap-2 items-center"><input type="checkbox" name="unserved" required/> Unserved, protected from contamination</label>
               <div>
                 <label className="mb-2 block font-medium">
                   Pickup Address
                 </label>
+                <label className="block mb-2 text-sm">Approximate demo map area<select name="area" className={inputStyle}><option value="">Select an area</option>{["Nerul","Vashi","Panvel","Kharghar","Belapur","Pen"].map(x=><option key={x}>{x}</option>)}</select></label>
                 <textarea
                   name="pickup_address"
                   className={inputStyle}
@@ -537,7 +539,7 @@ export default function DashboardPage() {
                 disabled={saving}
                 className="w-full rounded-xl bg-[#174B35] p-4 font-bold text-white disabled:opacity-50"
               >
-                {saving ? "Saving Donation..." : "Submit for Screening"}
+                {saving ? "Saving and screening…" : "Submit for AI Screening"}
               </button>
             </form>
           </section>
@@ -585,10 +587,10 @@ export default function DashboardPage() {
                     </div>
 
                     <p className="mt-4">
-                      Total quantity: {food.quantity_total} meals
+                      Total quantity: {food.quantity_total} {food.food_category==="packaged"?"packets":"meals"}
                     </p>
 
-                    <p>Remaining: {food.quantity_remaining} meals</p>
+                    <p>Remaining: {food.quantity_remaining} {food.food_category==="packaged"?"packets":"meals"}</p>
 
                     <p className="mt-2 text-sm text-gray-500">
                       Pickup deadline:{" "}
@@ -599,13 +601,14 @@ export default function DashboardPage() {
                       <p className="font-medium capitalize">
                         Quality screening: {food.quality_status}
                       </p>
+                      <QualityReport foodId={food.id} canAnalyze={food.quality_status==="pending"} canRefreshAI onScreened={level=>{setDonations(old=>old.map(d=>d.id===food.id?{...d,quality_status:level==="green"?"screened":"flagged"}:d));setMessage("Screening completed: "+level+". See your quality report.");}}/>
 
                       <p className="mt-2 text-orange-600">
                         {food.quality_status === "pending"
                           ? "Awaiting screening"
                           : food.quality_status === "rejected" ||
                               food.quality_status === "flagged"
-                            ? "Unavailable for claiming"
+                            ? "See screening report — inspection required or suspended"
                             : new Date(food.expires_at).getTime() <= Date.now()
                               ? "Pickup window expired"
                               : food.status.replaceAll("_", " ")}
@@ -628,10 +631,7 @@ export default function DashboardPage() {
               <p>Name: {profile.full_name}</p>
               <p>Email: {profile.email}</p>
               <p className="capitalize">Role: {profile.role}</p>
-              <p>
-                Verification:{" "}
-                {profile.verified ? "Verified" : "Pending"}
-              </p>
+
             </div>
           </section>
         )}

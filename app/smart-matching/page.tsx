@@ -29,7 +29,7 @@ export default function SmartMatching() {
   const [role, setRole] = useState("");
   const [area, setArea] = useState("");
   const [quantity, setQuantity] = useState(50);
-  const [unit, setUnit] = useState("servings");
+  const [unit, setUnit] = useState("meals");
   const [deadline, setDeadline] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
@@ -76,7 +76,7 @@ export default function SmartMatching() {
 
       if (preferences) {
         setArea(preferences.area);
-        setQuantity(preferences.quantity_needed);
+        setQuantity(preferences.remaining_needed ?? preferences.quantity_needed);
         setUnit(preferences.quantity_unit);
 
         setLatitude(
@@ -109,6 +109,7 @@ export default function SmartMatching() {
           description
         `)
         .eq("quality_status", "screened")
+        .neq("food_category","packaged")
         .in("status", ["available", "partially_claimed"])
         .gt("expires_at", new Date().toISOString())
         .gt("quantity_remaining", 0);
@@ -189,6 +190,7 @@ export default function SmartMatching() {
         ngo_id: user.id,
         area: area.trim(),
         quantity_needed: quantity,
+        remaining_needed: quantity,
         quantity_unit: unit.trim(),
         latitude: lat,
         longitude: lon,
@@ -197,7 +199,7 @@ export default function SmartMatching() {
       });
 
     setMessage(
-      error ? error.message : "NGO demand saved successfully!"
+      error ? error.message : "Meal requirement saved successfully!"
     );
 
     setBusy(false);
@@ -216,7 +218,7 @@ export default function SmartMatching() {
     setSearched(false);
 
     const { data, error } = await supabase.rpc(
-      "find_matching_ngos",
+      "v2_find_matching_ngos",
       {
         p_food_id: foodId,
       }
@@ -241,7 +243,7 @@ export default function SmartMatching() {
 
   return (
 
-    <div className="min-h-screen bg-[#faf7ed]
+    <div className="portal-v2 portal-smart-matching min-h-screen bg-[#faf7ed]
       text-gray-800">
 
       <header className="flex flex-wrap items-center
@@ -273,13 +275,13 @@ export default function SmartMatching() {
         </h2>
 
         <p className="mb-6 mt-2 text-gray-600">
-          Demand, quantity and location-based recommendations.
+          Area and remaining-meal capacity recommendations.
         </p>
 
         <div className="mb-6 rounded-xl
           bg-amber-100 p-4 text-sm">
           Demonstration recommendations only.
-          Use fictional NGO demand information.
+          Use fictional NGO meal requirements.
           Matching does not automatically assign food
           or verify its safety.
         </div>
@@ -298,7 +300,7 @@ export default function SmartMatching() {
             border bg-white p-6">
 
             <h3 className="text-xl font-bold">
-              Register Current Food Demand
+              Update Current Meal Requirement
             </h3>
 
             <label className="block">Area</label>
@@ -306,7 +308,7 @@ export default function SmartMatching() {
             <input
               value={area}
               onChange={(e) => setArea(e.target.value)}
-              placeholder="Demo NGO area"
+              placeholder="e.g. Nerul"
               className="w-full rounded-xl border p-3"
             />
 
@@ -374,7 +376,7 @@ export default function SmartMatching() {
               className="rounded-xl bg-green-900
                 px-6 py-3 text-white disabled:opacity-50"
             >
-              Save Food Demand
+              Save Meal Requirement
             </button>
 
           </div>

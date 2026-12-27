@@ -1,5 +1,19 @@
-import { redirect } from "next/navigation";
-
-export default function SponsorPage() {
-  redirect("/packaging");
+"use client";
+import DashboardBenefits from "@/app/components/DashboardBenefits";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import {createClient} from "@/lib/supabase/client";
+type Pledge={id:string;category:string;units:number;note:string;status:string;created_at:string};
+export default function SponsorPage(){
+ const [name,setName]=useState(""),[pledges,setPledges]=useState<Pledge[]>([]),[notice,setNotice]=useState(""),[category,setCategory]=useState("Insulated delivery bags"),[units,setUnits]=useState(1),[note,setNote]=useState(""),[busy,setBusy]=useState(false);
+ async function load(){const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/login?role=sponsor";return}const {data:p}=await db.from("profiles").select("full_name,role").eq("id",user.id).single();if(p?.role!=="sponsor"){location.href="/dashboard";return}setName(p.full_name);const {data,error}=await db.from("sponsor_pledges_v2").select("*").eq("sponsor_id",user.id).order("created_at",{ascending:false});setPledges(data||[]);if(error)setNotice(error.message)}
+ useEffect(()=>{void load()},[]);
+ async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){setNotice("Sign in first.");setBusy(false);return}const {error}=await db.from("sponsor_pledges_v2").insert({sponsor_id:user.id,category,units,note});setNotice(error?error.message:"Demo pledge sent to the admin inbox.");if(!error){setNote("");await load()}setBusy(false)}
+ return <div className="portal-v2 portal-sponsor portal-with-benefits"><DashboardBenefits role="sponsor"/>
+      <main><header className="rounded-3xl p-8 bg-[#513e70] text-white grid md:grid-cols-2 gap-5 items-center"><div><p className="text-purple-100">Sponsor workspace</p><h1 className="text-4xl font-bold mt-2">Welcome, {name||"Sponsor"}.</h1><p className="mt-4">Make every rescue possible. Help remove the hidden costs of food donations.</p></div><img className="h-48 w-full rounded-2xl object-cover" src="/annsankalp/brand-sponsor.webp" alt="AnnSankalp sponsor supplies and reusable containers"/></header>
+ <div className="grid md:grid-cols-3 gap-4 mt-6">{[["My pledges",pledges.length],["Awaiting response",pledges.filter(p=>p.status==="pending").length],["Acknowledged",pledges.filter(p=>p.status==="acknowledged").length]].map(([label,value])=><div key={label} className="join-card"><p className="text-slate-500">{label}</p><p className="text-3xl font-bold mt-3">{value}</p></div>)}</div>
+ <section className="grid lg:grid-cols-2 gap-6 mt-6"><div className="join-card"><h2 className="text-2xl font-bold">Reusable Packaging Bank</h2><p className="mt-3">Pledge reusable container stock. View actual demo inventory and transactions.</p><Link href="/packaging" className="join-button mt-5">Sponsor containers →</Link></div><div className="join-card"><h2 className="text-2xl font-bold">Sponsor other resources</h2><form onSubmit={submit} className="space-y-3 mt-4"><label className="block">Contribution<select className="w-full p-3" value={category} onChange={e=>setCategory(e.target.value)}>{["Insulated delivery bags","Transportation support","Food thermometers","Hygiene kits","Other logistics support"].map(x=><option key={x}>{x}</option>)}</select></label><label className="block">Units or proposed contribution count<input className="w-full p-3" type="number" min={1} max={10000} required value={units} onChange={e=>setUnits(Number(e.target.value))}/></label><label className="block">Message to administrator<textarea maxLength={500} className="w-full p-3" value={note} onChange={e=>setNote(e.target.value)} placeholder="How would you like to help?"/></label><button disabled={busy} className="join-button">{busy?"Submitting…":"Send demo pledge"}</button></form></div></section>
+ {notice&&<p role="status" className="my-4 rounded-xl bg-white border p-4">{notice}</p>}
+ <section className="join-card mt-6"><h2 className="text-2xl font-bold">Contribution history</h2>{pledges.length?pledges.map(p=><div key={p.id} className="p-4 border-b"><b>{p.category}</b> · {p.units} units · {p.status}<p className="text-sm text-slate-500">{p.note}</p></div>):<p className="mt-3 text-slate-500">No pledges yet.</p>}</section>
+ <section className="join-card mt-6"><h2 className="text-xl font-bold">Contact administrator</h2><p className="mt-4 text-sm">Contact the administrator via your pledge message. {process.env.NEXT_PUBLIC_ANN_SPONSOR_CONTACT&&<span>Contact: {process.env.NEXT_PUBLIC_ANN_SPONSOR_CONTACT}. </span>}No money is collected by this prototype.</p></section></main></div>
 }

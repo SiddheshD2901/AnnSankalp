@@ -80,6 +80,7 @@ export default function OperationsPage() {
   }, [supabase]);
 
   useEffect(() => {
+    if(new URLSearchParams(window.location.search).get("tab")==="map") setTab("map");
     loadData();
   }, [loadData]);
 
@@ -116,11 +117,12 @@ export default function OperationsPage() {
 
         if (
           !food.is_demo ||
+          food.quality_status!=="screened" ||
           food.latitude === null ||
           food.longitude === null ||
           new Date(food.expires_at).getTime() <= Date.now() ||
-          !["available", "partially_claimed"].includes(food.status) ||
-          food.quantity_remaining <= 0
+          !(role==="rescue"?["available","partially_claimed","claimed"]:["available","partially_claimed"]).includes(food.status) ||
+          (role!=="rescue"&&food.quantity_remaining <= 0)
         ) return;
 
         const position: [number, number] = [
@@ -134,7 +136,7 @@ export default function OperationsPage() {
 
         popup.textContent =
           `${food.food_name} | ` +
-          `${food.quantity_remaining} ${food.quantity_unit} | ` +
+          (role==="rescue"?"Assigned demo pickup | ":`${food.quantity_remaining} ${food.quantity_unit} | `) +
           `Status: ${food.quality_status} | Demo area`;
 
         L.circleMarker(position, {
@@ -170,7 +172,7 @@ export default function OperationsPage() {
       map?.remove();
     };
 
-  }, [tab, foods]);
+  }, [tab, foods, role]);
 
   async function saveLocation() {
 
@@ -305,12 +307,12 @@ export default function OperationsPage() {
 
   const dashboard =
     role === "ngo" ? "/ngo" :
-    role === "admin" ? "/admin" :
+    role === "admin" ? "/admin" : role==="rescue"?"/rescue":
     "/dashboard";
 
   return (
 
-    <div className="min-h-screen bg-[#faf7ed]
+    <div className="portal-v2 portal-operations min-h-screen bg-[#faf7ed]
       text-gray-800">
 
       <header className="bg-[#184d36] p-6 text-white">
@@ -516,8 +518,8 @@ export default function OperationsPage() {
 
                   <option value="">Select demo donation</option>
 
-                  {active
-                    .filter((food) => food.is_demo)
+                  {foods
+                    .filter((food) => food.is_demo && new Date(food.expires_at).getTime()>Date.now() && food.quantity_remaining>0)
                     .map((food) => (
 
                       <option key={food.id} value={food.id}>

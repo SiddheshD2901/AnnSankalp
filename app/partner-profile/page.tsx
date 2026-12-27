@@ -16,6 +16,7 @@ export default function PartnerProfile() {
   const [capacity, setCapacity] = useState(10);
   const [available, setAvailable] = useState(false);
   const [selfDelivery, setSelfDelivery] = useState(false);
+  const [volunteerCategory,setVolunteerCategory]=useState("Independent volunteer");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +33,7 @@ export default function PartnerProfile() {
         return;
       }
 
+      setVolunteerCategory(String(user.user_metadata?.partner_category||"Independent volunteer"));
       const { data: profile } = await supabase
         .from("profiles")
         .select("full_name, role")
@@ -114,6 +116,7 @@ export default function PartnerProfile() {
 
       });
 
+    if(!error&&role==="rescue"){const {error:metadataError}=await supabase.auth.updateUser({data:{partner_category:volunteerCategory}});if(metadataError){setMessage(metadataError.message);setBusy(false);return;}}
     setMessage(
       error
         ? error.message
@@ -129,7 +132,7 @@ export default function PartnerProfile() {
 
   return (
 
-    <div className="min-h-screen
+    <div className="portal-v2 portal-partner-profile min-h-screen
       bg-[#faf7ed] text-gray-800">
 
       <header className="bg-[#184d36]
@@ -255,6 +258,7 @@ export default function PartnerProfile() {
 
           )}
 
+          {role==="rescue"&&<label className="block font-semibold">Volunteer category<select value={volunteerCategory} className={fieldStyle} onChange={e=>setVolunteerCategory(e.target.value)}>{["NSS student","CEP student","College volunteer","Social worker","Independent volunteer","Delivery partner","NGO volunteer"].map(x=><option key={x}>{x}</option>)}</select></label>}
           {role === "rescue" && (
 
             <>

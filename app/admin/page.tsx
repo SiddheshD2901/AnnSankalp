@@ -1,6 +1,8 @@
 
 "use client";
-import AIReview from "./AIReview";
+import AdminExtras from "@/app/components/AdminExtras";
+import InspectionRequest from "@/app/components/InspectionRequest";
+import QualityReport from "@/app/components/QualityReport";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -45,9 +47,6 @@ export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
-  const [selected, setSelected] = useState<Food | null>(null);
-  const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
 
   async function loadData() {
     const supabase = createClient();
@@ -121,36 +120,11 @@ export default function AdminPage() {
     initialize();
   }, []);
 
-  async function reviewFood(result: string) {
-    if (!selected || !notes.trim()) {
-      setMessage("Enter review notes first.");
-      return;
-    }
-
-    setBusy(true);
-    setMessage("");
-
-    const supabase = createClient();
-
-    const { error } = await supabase.rpc(
-      "admin_review_demo_food",
-      {
-        p_food_id: selected.id,
-        p_result: result,
-        p_notes: notes,
-      }
-    );
-
-    if (error) {
-      setMessage(error.message);
-    } else {
-      setSelected(null);
-      setNotes("");
-      setMessage("Demo review saved successfully.");
-      await loadData();
-    }
-
-    setBusy(false);
+  async function verifyDemoPartner(id:string,verified:boolean){
+    if(!window.confirm(verified?"Mark this account as a verified partner for the fictional demo only?":"Remove demo verification?"))return;
+    const {error}=await createClient().rpc("v2_set_demo_partner_verification",{p_user_id:id,p_verified:verified});
+    setMessage(error?error.message:"Demo partner verification updated.");
+    if(!error)await loadData();
   }
 
   async function logout() {
@@ -169,8 +143,9 @@ export default function AdminPage() {
     { id: "overview", label: "Overview", icon: "📊" },
     { id: "users", label: "User Management", icon: "👥" },
     { id: "food", label: "Food Donations", icon: "🍲" },
-    { id: "quality", label: "Quality Review", icon: "🛡️" },
+    { id: "quality", label: "Quality Monitor", icon: "🛡️" },
     { id: "claims", label: "Food Claims", icon: "📋" },
+    { id: "partners", label:"Sponsors & Volunteers", icon:"🤝" },
   ];
 
   if (loading) {
@@ -182,7 +157,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF8EC] md:flex">
+    <div className="portal-v2 portal-admin min-h-screen bg-[#FFF8EC] ">
       <aside className="bg-[#174B35] p-6 text-white md:sticky md:top-0 md:h-screen md:w-64">
         <a href="/" className="text-2xl font-bold">
           AnnSankalp
@@ -201,7 +176,6 @@ export default function AdminPage() {
               onClick={() => {
                 setPage(item.id);
                 setMessage("");
-                setSelected(null);
               }}
               className={`w-full rounded-xl p-3 text-left ${
                 page === item.id
@@ -311,6 +285,7 @@ export default function AdminPage() {
           </div>
         )}
 
+        {page === "partners" && <AdminExtras/>}
         {page === "users" && (
           <section>
             <h2 className="mb-5 text-2xl font-bold text-[#174B35]">
@@ -352,6 +327,7 @@ export default function AdminPage() {
                         <td className="p-4 capitalize">{user.role}</td>
                         <td className="p-4">
                           {user.verified ? "Verified" : "Pending"}
+                          {["ngo","rescue"].includes(user.role)&&<button type="button" className="block mt-2 rounded-lg border px-3 py-1 text-xs" onClick={()=>verifyDemoPartner(user.id,!user.verified)}>{user.verified?"Remove demo approval":"Verify demo partner"}</button>}
                         </td>
                       </tr>
                     ))}
@@ -360,8 +336,7 @@ export default function AdminPage() {
             </div>
 
             <p className="mt-4 text-sm text-gray-500">
-              Organization approvals require an evidence-based
-              verification process, which is not connected yet.
+              Demo partner approval only. Production organization verification requires a separate evidence-based process.
             </p>
           </section>
         )}
@@ -387,6 +362,8 @@ export default function AdminPage() {
                   <p className="capitalize">
                     Quality: {food.quality_status}
                   </p>
+                  <QualityReport foodId={food.id} inline/>
+                  <InspectionRequest foodId={food.id} admin/>
                   <p className="capitalize">
                     Status: {food.status.replaceAll("_", " ")}
                   </p>
@@ -399,14 +376,14 @@ export default function AdminPage() {
         {page === "quality" && (
           <section>
             <h2 className="mb-5 text-2xl font-bold text-[#174B35]">
-              Pending Food Reviews
+              Food Screening Monitor
             </h2>
 
             {!foods.some((f) =>
               ["pending", "flagged"].includes(f.quality_status)
             ) && (
               <div className="rounded-2xl bg-white p-8">
-                No donations awaiting review.
+                No donations awaiting screening or partner inspection.
               </div>
             )}
 
@@ -428,7 +405,6 @@ export default function AdminPage() {
                     <p>Quantity: {food.quantity_total} meals</p>
                     <p>Storage: {food.storage_condition}</p>
                     <p>Ingredients: {food.ingredients}</p>
-                    <p>Allergens: {food.allergens}</p>
 
                     <p>
                       Prepared:{" "}
@@ -440,76 +416,14 @@ export default function AdminPage() {
                       {new Date(food.expires_at).toLocaleString()}
                     </p>
 
-                    <button
-                      onClick={() => {
-                        setSelected(food);
-                        setNotes("");
-                      }}
-                      className="rounded-xl bg-[#174B35] px-5 py-3 text-white"
-                    >
-                      Review Donation
-                    </button>
+                    <QualityReport foodId={food.id} inline/>
+                    <InspectionRequest foodId={food.id} admin/>
+
                   </div>
                 ))}
             </div>
 
-            {selected && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5">
-                <div className="w-full max-w-lg space-y-5 rounded-2xl bg-white p-8">
-                  <h2 className="text-2xl font-bold text-[#174B35]">
-                    Review {selected.food_name}
-                  </h2>
 
-                  <p className="text-sm text-orange-700">
-                    Use this action only for fictional demo food listings.
-                  </p>
-                  <AIReview key={selected.id} foodId={selected.id} />
-                  <textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Enter demonstration review notes..."
-                    className="w-full rounded-xl border p-3"
-                    rows={4}
-                  />
-
-                  {message && <p role="status">{message}</p>}
-
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      disabled={busy || !notes.trim()}
-                      onClick={() => reviewFood("screened")}
-                      className="rounded-xl bg-green-700 px-4 py-3 text-white disabled:opacity-50"
-                    >
-                      Approve Demo
-                    </button>
-
-                    <button
-                      disabled={busy || !notes.trim()}
-                      onClick={() => reviewFood("flagged")}
-                      className="rounded-xl bg-orange-500 px-4 py-3 text-white disabled:opacity-50"
-                    >
-                      Flag
-                    </button>
-
-                    <button
-                      disabled={busy || !notes.trim()}
-                      onClick={() => reviewFood("rejected")}
-                      className="rounded-xl bg-red-600 px-4 py-3 text-white disabled:opacity-50"
-                    >
-                      Reject
-                    </button>
-
-                    <button
-                      disabled={busy}
-                      onClick={() => setSelected(null)}
-                      className="rounded-xl border px-4 py-3"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
           </section>
         )}
 

@@ -141,7 +141,7 @@ export default function NGODeliveries() {
   );
 
   return (
-    <div className="min-h-screen bg-[#faf7ed] text-gray-800">
+    <div className="portal-v2 portal-ngo min-h-screen bg-[#faf7ed] text-gray-800">
 
       <header className="flex flex-wrap items-center
         justify-between gap-3 bg-[#184d36]

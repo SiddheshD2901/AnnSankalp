@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { roles, type RoleKey } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -10,6 +11,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("donor");
+  const [category,setCategory] = useState("");
+  const [permanent,setPermanent] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -25,6 +28,7 @@ export default function LoginPage() {
       ["donor", "ngo", "rescue", "sponsor"].includes(selectedRole)
     ) {
       setRole(selectedRole);
+      setCategory(params.get("category") || "");
     }
   }, []);
 
@@ -44,6 +48,8 @@ export default function LoginPage() {
             data: {
               full_name: name,
               role: role,
+              partner_category: category,
+              permanent_partner: role==="donor" && permanent,
             },
             emailRedirectTo: `${window.location.origin}/login`,
           },
@@ -77,43 +83,33 @@ export default function LoginPage() {
     }
   }
 
+  const info=roles[role as RoleKey] || roles.donor;
   const inputStyle =
     "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100";
 
   return (
-    <main className="min-h-screen bg-[#FFF8EC] grid lg:grid-cols-2">
-      <div
-        className="hidden lg:flex flex-col justify-between p-12 bg-cover bg-center text-white"
-        style={{
-          backgroundImage:
-            "linear-gradient(#174B3599,#174B35ee),url('/annsankalp/image_1.png')",
-        }}
-      >
-        <div>
-          <h1 className="text-4xl font-bold">AnnSankalp</h1>
-          <p>A commitment against hunger.</p>
+    <main className="auth-layout" style={{"--role-accent":info.color} as React.CSSProperties}>
+      <aside className="auth-benefits">
+        <a className="auth-brand" href="/">AnnSankalp <span>A commitment against hunger.</span></a>
+        <div className="auth-benefit-content">
+          <span className="auth-role">{info.label} network</span>
+          <h1>{info.title}</h1>
+          <p className="auth-subtitle">{info.subtitle}</p>
+          <h2 className="auth-benefit-heading">Your benefits</h2>
+          <ul>{info.benefits.map(b=><li key={b}><span aria-hidden="true">✓</span><p>{b}</p></li>)}</ul>
+          <img className="auth-role-image" src={"/annsankalp/"+info.image} alt={"AnnSankalp "+info.label+" initiative"}/>
+          <p className="auth-credit">Developed by Purva &amp; Siddhesh</p>
         </div>
+      </aside>
 
-        <div>
-          <h2 className="text-5xl font-bold leading-tight">
-            Together, we can make every meal count.
-          </h2>
-          <p className="mt-6 text-lg">
-            Rescue food. Reduce waste. Nourish communities.
-          </p>
-        </div>
-
-        <p>Developed by Purva & Siddhesh</p>
-      </div>
-
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-md">
+      <div className="auth-form-panel">
+        <div className="auth-form-card">
           <a href="/" className="text-[#174B35]">
             ← Back to homepage
           </a>
 
-          <h2 className="mt-8 text-3xl font-bold text-[#174B35]">
-            {register ? "Create your account" : "Welcome back"}
+          <h2 className="mt-5 text-3xl font-bold" style={{color:info.color}}>
+            {register ? "Join as "+info.label : info.label+" sign in"}
           </h2>
 
           <p className="mt-2 text-gray-600">
@@ -123,6 +119,7 @@ export default function LoginPage() {
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            {!register && <label className="block font-medium">Portal preview<select className={inputStyle+" mt-2"} value={role} onChange={e=>setRole(e.target.value)}><option value="donor">Food donor</option><option value="ngo">NGO</option><option value="rescue">Rescue partner</option><option value="sponsor">Sponsor</option></select></label>}
             {register && (
               <>
                 <div>
@@ -147,7 +144,7 @@ export default function LoginPage() {
                     id="role"
                     className={inputStyle}
                     value={role}
-                    onChange={(e) => setRole(e.target.value)}
+                    onChange={(e) => {setRole(e.target.value);setCategory("");setPermanent(false);}}
                   >
                     <option value="donor">Food Donor</option>
                     <option value="ngo">NGO / Receiver</option>
@@ -155,6 +152,8 @@ export default function LoginPage() {
                     <option value="sponsor">Sponsor</option>
                   </select>
                 </div>
+                {info.options.length>0 && <div><label className="block mb-2 font-medium">Your category</label><select className={inputStyle} value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Choose category</option>{info.options.map(o=><option key={o}>{o}</option>)}</select></div>}
+                {role==="donor" && ["Restaurant / Hotel","Hostel / Canteen"].includes(category) && <label className="flex gap-3 items-center"><input type="checkbox" checked={permanent} onChange={e=>setPermanent(e.target.checked)}/> Become a permanent partner (recurring donations)</label>}
               </>
             )}
 
@@ -190,7 +189,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-[#174B35] py-3 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+              className="w-full rounded-xl py-3 font-semibold text-white hover:brightness-95 disabled:opacity-50" style={{background:info.color}}
             >
               {loading
                 ? "Please wait..."

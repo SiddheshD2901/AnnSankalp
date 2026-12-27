@@ -69,6 +69,7 @@ export default function Landing() {
           <a href="#how-it-works" data-design-text-token="label-lg" className="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change">How It Works</a>
           <a href="#impact" data-design-text-token="label-lg" className="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change">Our Impact</a>
           <a href="#ways-to-donate" data-design-text-token="label-lg" className="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change">Get Involved</a>
+          <a href="#sponsor" className="font-label text-label-lg text-primary">Sponsor</a>
           <a href="#contact" data-design-text-token="label-lg" className="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change">Contact</a>
         </nav>
 
@@ -78,7 +79,7 @@ export default function Landing() {
             <span data-design-text-token="label-lg">Login</span>
           </Link>
           
-          <Link href="/login?role=donor" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" className="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change">
+          <Link href="/donate-food" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" className="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change">
             <span data-design-text-token="label-lg">Donate Food</span>
           </Link>
         </div>
@@ -115,19 +116,19 @@ export default function Landing() {
 
             <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
               
-              <Link href="/login?role=donor" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" className="inline-flex items-center justify-center gap-gutter-sm px-7 py-4 rounded-full border-2 border-transparent bg-primary text-on-primary font-label text-label-lg shadow-md hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-transform duration-state-change ease-state-change">
+              <Link href="/donate-food" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" className="inline-flex items-center justify-center gap-gutter-sm px-7 py-4 rounded-full border-2 border-transparent bg-primary text-on-primary font-label text-label-lg shadow-md hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-transform duration-state-change ease-state-change">
                 <span className="material-symbols-outlined text-xl" aria-hidden="true">volunteer_activism</span>
                 <span data-design-text-token="label-lg">Donate Food</span>
               </Link>
 
               
-              <Link href="/login?role=ngo" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" className="inline-flex items-center justify-center gap-gutter-sm px-6 py-4 rounded-full bg-surface-container-lowest text-primary border-2 border-primary font-label text-label-lg hover:bg-primary-container hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-transform duration-state-change ease-state-change">
+              <Link href="/join-ngo" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" className="inline-flex items-center justify-center gap-gutter-sm px-6 py-4 rounded-full bg-surface-container-lowest text-primary border-2 border-primary font-label text-label-lg hover:bg-primary-container hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-transform duration-state-change ease-state-change">
                 <span className="material-symbols-outlined text-xl" aria-hidden="true">diversity_3</span>
                 <span data-design-text-token="label-lg">Join as NGO</span>
               </Link>
 
               
-              <Link href="/login?role=rescue" data-component-id="button-accent" data-component-type="button" data-component-variant="secondary" className="inline-flex items-center justify-center gap-gutter-sm px-6 py-4 rounded-full border-2 border-transparent bg-accent text-on-accent font-label text-label-lg shadow-sm hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent transition-transform duration-state-change ease-state-change">
+              <Link href="/join-rescue" data-component-id="button-accent" data-component-type="button" data-component-variant="secondary" className="inline-flex items-center justify-center gap-gutter-sm px-6 py-4 rounded-full border-2 border-transparent bg-accent text-on-accent font-label text-label-lg shadow-sm hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent transition-transform duration-state-change ease-state-change">
                 <span className="material-symbols-outlined text-xl" aria-hidden="true">local_shipping</span>
                 <span data-design-text-token="label-lg">Become a Rescue Partner</span>
               </Link>
@@ -136,7 +137,7 @@ export default function Landing() {
 
           <div className="lg:col-span-6">
             <div className="relative rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest shadow-md">
-              <img src="/annsankalp/image_1.png" alt="Volunteers and chefs packing nutritious surplus food into hygienic stainless steel containers" className="w-full h-[280px] sm:h-[480px] object-cover" />
+              <img src="/annsankalp/brand-donor.webp" alt="Volunteers and chefs packing nutritious surplus food into hygienic stainless steel containers" className="w-full h-[280px] sm:h-[480px] object-cover" />
               <div className="p-gutter-lg bg-surface-container-lowest border-t border-outline-variant flex items-center justify-between gap-gutter-md">
                 <div className="flex items-center gap-gutter-sm">
                   <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container">
@@ -356,7 +357,7 @@ export default function Landing() {
                   </div>
                 </div>
               </div>
-              <Link href="/login?role=donor" className="w-full py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">Find NGO Matches</Link>
+              <Link href="/donate-food" className="w-full py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">Find NGO Matches</Link>
             </aside>
           </div>
         </div>
@@ -455,7 +456,7 @@ export default function Landing() {
                 <h3 data-design-text-token="headline-sm" className="font-headline text-headline-sm text-on-surface">Restaurants &amp; Hotels</h3>
                 <p data-design-text-token="body-md" className="font-body text-body-md text-on-surface-variant">Register your kitchen, list surplus food and request reusable containers.</p>
               </div>
-              <Link href="/login?mode=register&role=donor" data-design-text-token="label-lg" className="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline">
+              <Link href="/donate-food" data-design-text-token="label-lg" className="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline">
                 <span>Register Kitchen</span>
                 <span className="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
               </Link>
@@ -469,7 +470,7 @@ export default function Landing() {
                 <h3 data-design-text-token="headline-sm" className="font-headline text-headline-sm text-on-surface">Weddings &amp; Events</h3>
                 <p data-design-text-token="body-md" className="font-body text-body-md text-on-surface-variant">Dispatch high-volume banquet surpluses with Smart Split Donations across multiple nearby shelters.</p>
               </div>
-              <Link href="/login?role=donor" data-design-text-token="label-lg" className="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline">
+              <Link href="/donate-food" data-design-text-token="label-lg" className="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline">
                 <span>Plan Event Rescue</span>
                 <span className="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
               </Link>
@@ -483,7 +484,7 @@ export default function Landing() {
                 <h3 data-design-text-token="headline-sm" className="font-headline text-headline-sm text-on-surface">Individual Packaged Donors</h3>
                 <p data-design-text-token="body-md" className="font-body text-body-md text-on-surface-variant">Donate eligible sealed, unexpired packaged food items.</p>
               </div>
-              <Link href="/login?role=donor" data-design-text-token="label-lg" className="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline">
+              <Link href="/donate-food" data-design-text-token="label-lg" className="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline">
                 <span>Donate Packaged Food</span>
                 <span className="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
               </Link>
@@ -499,7 +500,7 @@ export default function Landing() {
             <h2 data-design-text-token="headline-lg" className="font-headline text-headline-lg text-on-surface text-balance">More Than Just Food Donation</h2>
             <p data-design-text-token="body-md" className="font-body text-body-md text-on-surface-variant text-pretty">Most surplus food goes to waste not from lack of generosity, but because logistics, containers, and safety doubts get in the way. AnnSankalp engineers all three out of the equation.</p>
             <div className="rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest mt-gutter-sm">
-              <img src="/annsankalp/image_2.png" alt="Volunteers serving warm meals in a sunlit community dining hall" className="w-full h-64 object-cover" />
+              <img src="/annsankalp/brand-ngo.webp" alt="Volunteers serving warm meals in a sunlit community dining hall" className="w-full h-64 object-cover" />
             </div>
           </div>
 
@@ -567,7 +568,7 @@ export default function Landing() {
               </div>
               <footer className="px-gutter-lg py-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
                 <span data-design-text-token="label-md" className="font-label text-label-md text-on-surface-variant tabular-nums">2.4 km · 90m window</span>
-                <Link href="/login?role=ngo" className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">Browse Donations</Link>
+                <Link href="/join-ngo" className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">Browse Donations</Link>
               </footer>
             </article>
 
@@ -587,7 +588,7 @@ export default function Landing() {
               </div>
               <footer className="px-gutter-lg py-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
                 <span data-design-text-token="label-md" className="font-label text-label-md text-on-surface-variant tabular-nums">1.8 km · 45m window</span>
-                <Link href="/login?role=ngo" className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">Browse Donations</Link>
+                <Link href="/join-ngo" className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">Browse Donations</Link>
               </footer>
             </article>
 
@@ -607,7 +608,7 @@ export default function Landing() {
               </div>
               <footer className="px-gutter-lg py-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
                 <span data-design-text-token="label-md" className="font-label text-label-md text-on-surface-variant tabular-nums">3.1 km · 2h window</span>
-                <Link href="/login?role=ngo" className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">Browse Donations</Link>
+                <Link href="/join-ngo" className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">Browse Donations</Link>
               </footer>
             </article>
           </div>
@@ -651,10 +652,16 @@ export default function Landing() {
           <h2 data-design-text-token="display-md" className="font-headline text-display-md text-on-primary text-balance">Join the movement to rescue every surplus meal.</h2>
           <p data-design-text-token="body-lg" className="font-body text-body-lg text-primary-container text-pretty max-w-2xl">Whether you run a hotel kitchen, manage a community shelter, or ride to deliver hope, AnnSankalp gives you the tools to act today.</p>
           <div className="flex flex-wrap items-center justify-center gap-gutter-md">
-            <Link href="/login?role=donor" className="px-7 py-3.5 rounded-full bg-surface-container-lowest text-primary font-label text-label-lg shadow-sm hover:-translate-y-0.5 transition-transform duration-state-change">Donate Food</Link>
-            <Link href="/login?role=ngo" className="px-7 py-3.5 rounded-full bg-secondary text-on-secondary font-label text-label-lg shadow-sm hover:-translate-y-0.5 transition-transform duration-state-change">Join as NGO</Link>
-            <Link href="/login?role=rescue" className="px-7 py-3.5 rounded-full bg-accent text-on-accent font-label text-label-lg shadow-sm hover:-translate-y-0.5 transition-transform duration-state-change">Become a Rescue Partner</Link>
+            <Link href="/donate-food" className="px-7 py-3.5 rounded-full bg-surface-container-lowest text-primary font-label text-label-lg shadow-sm hover:-translate-y-0.5 transition-transform duration-state-change">Donate Food</Link>
+            <Link href="/join-ngo" className="px-7 py-3.5 rounded-full bg-secondary text-on-secondary font-label text-label-lg shadow-sm hover:-translate-y-0.5 transition-transform duration-state-change">Join as NGO</Link>
+            <Link href="/join-rescue" className="px-7 py-3.5 rounded-full bg-accent text-on-accent font-label text-label-lg shadow-sm hover:-translate-y-0.5 transition-transform duration-state-change">Become a Rescue Partner</Link>
           </div>
+        </div>
+      </section>
+      <section id="sponsor" className="py-section-lg bg-surface-container-low">
+        <div className="max-w-7xl mx-auto px-gutter-lg grid md:grid-cols-2 gap-gutter-xl items-center">
+          <img src="/annsankalp/brand-sponsor.webp" alt="AnnSankalp supplies and reusable containers" className="rounded-xl w-full h-80 object-cover"/>
+          <div><p className="font-label text-primary">Make every rescue possible</p><h2 className="font-headline text-headline-lg mt-3">Do you want to sponsor?</h2><p className="mt-4 text-body-lg">Support the reusable packaging bank, delivery resources, insulated bags, thermometers and hygiene kits. Help restaurants donate without bearing every extra packaging cost.</p><p className="mt-4 text-body-md">Track your pledges, earn recognition and explore community impact. Demo sponsorships are not payments.</p><Link href="/join-sponsor" className="inline-flex mt-6 rounded-full bg-primary text-white px-7 py-3 font-semibold">Join as Sponsor →</Link></div>
         </div>
       </section>
     </main>
@@ -695,7 +702,7 @@ export default function Landing() {
             <li>
               <details><summary className="cursor-pointer font-label text-label-md text-on-primary">Prototype terms</summary><p className="text-body-sm text-primary-container mt-2">This is a hackathon prototype, not a food safety certification or a real delivery or payment service.</p></details>
             </li>
-            <li><Link href="/login?role=sponsor" className="font-label text-label-md text-on-primary hover:underline">Become a Sponsor</Link></li>
+            <li><Link href="/join-sponsor" className="font-label text-label-md text-on-primary hover:underline">Become a Sponsor</Link></li>
           </ul>
         </div>
       </div>

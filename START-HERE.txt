@@ -1,0 +1,12 @@
+ANN SANKALP – QUICK RESCUE DEMO PATCH
+1. Stop npm dev (Ctrl+C). Back up your current project.
+2. Extract this ZIP. Copy app, lib and supabase folders INTO C:\Users\HP\Desktop\annsankalp (merge folders; replace files). No .env.local or other secret files included.
+3. Supabase SQL Editor > New query. Open supabase/annsankalp_quick_rescue.sql, copy entire contents, Run. Requires existing V2 and partner inspection migrations. Do not drop tables. If error, send exact error; do not run other migrations blindly.
+4. npm.cmd run dev. Refresh existing login tabs. Use previously enabled fictional demo NGO and rescue accounts. No admin approval per donation.
+5. Test with a fresh fictional donation (old reports/requests persist). Category, preparation/pickup times, actual demo storage, quantity, address, packaging assistance. Use honest fictional scenario data with a valid short pickup window. For older pending inspection requests, NGO can complete new quantity/address form. If a request previously cleared without a delivery, use a fresh listing.
+6. NGO /ngo > Find Food > choose green/yellow > quantity and NGO demo address > Claim & request rescue partner. No stock deducted until accepted inspection. Red unavailable.
+7. Rescue /rescue > Rescue Jobs > Accept > (if packaging requested) Containers collected at NGO > Reached donor > single documented-check attestation > Quality OK. Claim and assigned delivery are created atomically. Click Food picked up > Delivered to NGO.
+8. NGO /ngo > Find Food > My rescue requests > Confirm received. Rescue card gets Completed within 5 seconds. Service report and delivery history remain separate optional summaries.
+9. Not OK suspends that donation. Existing red/expired cannot be cleared. Old missing storage or invalid pickup window cannot be overridden; create a corrected fictional donation.
+10. Allergens are not collected/shown or used for AI triage in this fictional demo; existing stored data is retained. Real-world allergen labeling, trained food safety and cold-chain verification are future production requirements, not implemented here. Container collection is a logged stage, not an inventory debit. Gemini initial report is retained in audit history; pickup is not another Gemini call. No external payments or real food release.
+11. npm.cmd run build before final deployment. TypeScript checked locally, live Supabase RPC execution requires your installation and test.

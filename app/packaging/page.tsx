@@ -17,6 +17,7 @@ type Food = {
   food_name: string;
   status: string;
   expires_at: string;
+  description?:string;
 };
 
 export default function PackagingPage() {
@@ -101,7 +102,7 @@ export default function PackagingPage() {
             id,
             food_name,
             status,
-            expires_at
+            expires_at, description
           `)
           .eq("donor_id", user.id)
           .gt(
@@ -119,7 +120,7 @@ export default function PackagingPage() {
         setMessage(foodError.message);
         setFoods([]);
       } else {
-        setFoods(listings || []);
+        setFoods((listings || []).filter(f=>f.description?.trim().toLowerCase().startsWith("demo")));
       }
 
     }
@@ -250,7 +251,7 @@ export default function PackagingPage() {
       ? "/ngo"
       : role === "rescue"
       ? "/rescue"
-      : "/dashboard";
+      : role==="sponsor"?"/sponsor":"/dashboard";
 
   if (loading) {
 
@@ -264,7 +265,7 @@ export default function PackagingPage() {
 
   return (
 
-    <div className="min-h-screen
+    <div className="portal-v2 portal-packaging min-h-screen
       bg-[#faf7ed] text-gray-800">
 
       <header className="flex flex-wrap
