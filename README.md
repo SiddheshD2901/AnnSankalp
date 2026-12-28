@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🍱 AnnSankalp
 
-## Getting Started
+### A Commitment Against Hunger
 
-First, run the development server:
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_AnnSankalp-2EA44F?style=for-the-badge&logo=vercel)](https://annsankalp.vercel.app)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+![Next.js](https://img.shields.io/badge/Next.js-black?logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
+![Gemini AI](https://img.shields.io/badge/Gemini-AI-4285F4)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-06B6D4)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🏆 Achievement
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Third Prize Winner — INNOVI 2026**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Team Destiny | Prize: ₹2,000
 
-## Learn More
+## 🌍 About the Project
 
-To learn more about Next.js, take a look at the following resources:
+AnnSankalp is an AI-powered food rescue platform designed to bridge the gap between surplus food and communities in need. It connects food donors, NGOs, rescue partners and sponsors through a unified digital ecosystem.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Our mission is to reduce food waste, improve food distribution and contribute towards a hunger-free society.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## ✨ Key Features
 
-## Deploy on Vercel
+- AI-assisted food quality screening
+- Role-based dashboards
+- Food donation and tracking
+- Smart donor-NGO matching
+- NGO food requests
+- Food rescue and delivery management
+- Interactive food location mapping
+- Packaging assistance
+- Food inspection management
+- Sponsor participation
+- Administrative monitoring and reports
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 🛠️ Technology Stack
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Technology | Purpose |
+|---|---|
+| Next.js | Full-stack web development |
+| TypeScript | Application development |
+| Tailwind CSS | Responsive user interface |
+| Supabase | Database and authentication |
+| Google Gemini AI | AI-assisted food screening |
+| Git & GitHub | Version control |
+
+## 🔄 System Workflow
+
+Food Donation → AI Screening → NGO Matching → Rescue Coordination → Food Distribution
+
+AI screening assists decision-making and does not replace physical food safety inspections.
+
+## 🎯 Sustainable Development Goals
+
+- SDG 2 — Zero Hunger
+- SDG 12 — Responsible Consumption and Production
+
+## 👨‍💻 Development Team
+
+**Team Destiny**
+
+**Siddhesh Dhanawade — Team Leader & Developer**
+
+GitHub: [SiddheshD2901](https://github.com/SiddheshD2901)
+
+**Purva Joshi — Team Member & Developer**
+
+GitHub: [PurvaS01](https://github.com/PurvaS01)
+
+## 🚀 Getting Started
+
+1. Clone the repository.
+2. Install dependencies using `npm install`.
+3. Configure your Supabase and Gemini environment variables in `.env.local`.
+4. Configure the required Supabase database tables.
+5. Start the development server using `npm run dev`.
+6. Open `http://localhost:3000`.
+
+## 🔐 Security
+
+Environment variables and private API credentials are excluded from version control. Developers must configure their own credentials.
+
+---
+
+**AnnSankalp — Rescuing Food. Restoring Hope.**
